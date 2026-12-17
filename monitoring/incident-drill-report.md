@@ -5,7 +5,27 @@
 
 Times are wall-clock (HH:MM:SS). Detect = alert firing time - injection time (target <= 5 min). Screenshots in `docs/evidence/screenshots/`.
 
-## Summary
+## Results of the 2026-12-17 drill run (local docker compose, automated by `scripts/drills.py`)
+
+| # | Fault | Alert fired | Time to detect | Time to recover | Notes |
+|---|---|---|---|---|---|
+| 1 | `docker compose stop lab` + 5 lab orders placed | ServiceNoHealthyReplica (sev1) | **70 s** | **27 s** after restart | 6 queued LabOrdered events consumed after restart - no loss (quorum queue held them) |
+| 2 | Appointment DB delay 1.2 s/query (`/v1/admin/chaos`) | DatabaseSlowQueries / BookingLatencyHigh **not fired within 5 min** (rules use `for: 10m`) | signal visible at once: appointment `sh_db_query_seconds` p95 = **1.52 s** on dashboard 02; slow `db.query` spans in Jaeger | 2 s | improvement: add a fast-burn rule (`for: 2m`) for booking p95 |
+| 3 | agents backend stopped | ServiceNoHealthyReplica (agents) | **50 s** | **21 s** | chat degraded gracefully: "The assistant is temporarily unavailable. You can still book at the front desk..." |
+| 4 | 20 forged / alg=none / expired tokens | AuthFailureSpike (sev2) | **10 s** | n/a (no data returned, all 401) | audit events in Loki `{audit="true"}` |
+| 5 | 6 malformed LabOrdered messages | DeadLetterSpikeByConsumer (sev2, subscription=lab) | **~20 s** (after tuning threshold to any dead-letter) | n/a | message in `lab.dlq` with reason; `POST /v1/admin/dlq/replay` replays only valid envelopes |
+
+Alertmanager -> notification webhook (action group): **yes** - 32 alert notifications (firing + resolved) stored, see
+`docs/evidence/alertmanager-webhook-received.txt` and `41-action-group-alerts-received.png`.
+
+### Post-incident review - Drill 1 (filled)
+- **Timeline:** 16:22:01 lab stopped -> 16:23:11 `ServiceNoHealthyReplica{service="lab"}` firing -> diagnosed from dashboard 01 (lab `up`=0) and dashboard 04 (lab queue depth rising) -> 16:23:11 `docker compose start lab` -> 16:23:38 backlog drained.
+- **Root cause:** consumer service unavailable (injected).
+- **What monitoring caught:** sev1 alert within ~1 min; queue depth + oldest message age on dashboard 04; EMR calls to lab failing would show in dependency failures.
+- **What it missed:** no clinical-impact alert for "lab orders waiting" until the 2-minute `EventBacklog` window.
+- **Improvements:** lab `min-replicas 2` on Azure; page clinical lead when `EventBacklog{subscription="lab"}` fires; add runbook link to Grafana panel.
+
+## Summary (template)
 
 | # | Fault injected | Injected at (T0) | Alert(s) fired | Alert time | Time to detect | Diagnosed at | Time to diagnose | Recovered at | Time to recover | Screenshots |
 |---|---|---|---|---|---|---|---|---|---|---|

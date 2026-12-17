@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/v1/appointments/available,HTTPError('429 Client Error: Too Many Requests for url: /v1/appointments/available'),2059,2026-12-17T10:56:52Z,2026-12-17T10:58:18Z

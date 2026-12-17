@@ -14,3 +14,13 @@
 16:23:38  recovered in 27s (total 100s)
 16:23:38  SUMMARY [{"drill": 4, "title": "20 requests with forged / expired tokens", "alert": "AuthFailureSpike", "detect_s": 10, "recover_s": 0}, {"drill": 5, "title": "Publish malformed events", "alert": null, "detect_s": 301, "recover_s": 0}, {"drill": 1, "title": "Stop the Lab Service", "alert": "ServiceNoHealthyReplica", "detect_s": 70, "recover_s": 27}]
 16:25:23  Drill 5 (re-run): malformed LabOrdered published -> lab consumer dead-lettered it (EVENT_DEAD_LETTER log, failed_work row, lab.dlq=1); alert DeadLetterSpikeByConsumer FIRED (subscription=lab) ~20s after rule tuned to any dead-letter in 10m
+16:25:25  === Drill 3: Agent backend unavailable (Concierge chat)
+16:25:49  chat falls back to a friendly error: The assistant is temporarily unavailable. You can still book at the front desk or in the A
+16:25:49  fault injected
+16:26:40  alert FIRED: ServiceNoHealthyReplica after 50s  -> time to detect
+16:27:01  recovered in 21s (total 96s)
+16:27:01  === Drill 2: Make the Appointment database slow (1.2 s per query)
+16:27:24  fault injected
+16:32:25  alert NOT fired (expected: DatabaseSlowQueries/BookingLatencyHigh) after 302s  -> time to detect
+16:32:27  recovered in 2s (total 326s)
+16:32:27  SUMMARY [{"drill": 3, "title": "Agent backend unavailable (Concierge chat)", "alert": "ServiceNoHealthyReplica", "detect_s": 50, "recover_s": 21}, {"drill": 2, "title": "Make the Appointment database slow (1.2 s per query)", "alert": null, "detect_s": 302, "recover_s": 2}]

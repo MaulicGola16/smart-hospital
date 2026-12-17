@@ -5,9 +5,33 @@ Smart Hospital Platform - test and evaluation report (section 10). Fill in the *
 | Item | Value |
 |---|---|
 | Environment | Azure Container Apps `cae-smarthosp-mg7q` / local docker compose |
-| Build (git sha) | TBD |
-| Date | TBD |
-| Tester | TBD |
+| Build (git sha) | dd4e7a9 (images v1 / v2 in ACR) |
+| Date | 2026-12-17 |
+| Tester | Maulic Gola |
+
+## Results summary (run of 2026-12-17)
+
+Raw outputs are in [docs/evidence/](evidence/); screenshots in [docs/evidence/screenshots/](evidence/screenshots/).
+
+| Level | What ran | Result | Evidence |
+|---|---|---|---|
+| Unit | `pytest tests/unit` - guardrails, JWT, pseudonymisation, reference ranges, claim rules | **7 / 7 passed** | `evidence/unit-tests.txt` |
+| Contract | 16 event examples validated against envelope + data JSON Schemas (CI job) | pass | `.github/workflows/ci.yml`, `events/` |
+| Integration + E2E | `scripts/scenarios.py` - scenarios 1-5 through the gateway with broker, DB, agents | **29 / 29 local**; Azure 28/29 (T1 returned 2x500 under the race -> fixed in v2 by DB error mapping + larger pool; still exactly one booking) | `evidence/scenarios-azure.txt`, screenshots `s1-*`..`s5-*` |
+| T1 concurrency | 20 parallel bookings of one slot | **1 x 201, 19 x 409** (unique `(doctor, slot)` lock) | scenarios output, `t1-appointments-reception.png` |
+| T2 / security | patient A reads patient B -> 403; no token -> 401; forged / alg=none / expired tokens | **403 / 401; 20 of 20 forged tokens rejected (local and Azure)** | `evidence/security-forged-tokens*.txt` |
+| T3 | reminders idempotent per (event, template) unique key; redelivery does not resend | pass (unique constraint) | notification service code |
+| T4 | critical K = 7.1 -> alert to doctor | **delivered in 1.9 s** (target 60 s); acknowledged; explanation released after doctor approval | scenario 3 output, `s3-*` |
+| T5 | malformed event | dead-lettered to `lab.dlq`, failed_work row, alert `DeadLetterSpikeByConsumer` fired; other messages unaffected | `evidence/incident-drills.txt` |
+| T6 | warfarin + aspirin prescription | Pharmacy Safety Agent warning with `drug-reference.md` citation; pharmacist override with reason recorded | `s2-05-pharmacy-safety-warning.png` |
+| T7 | IPD claim with only id_proof + policy_card | pre-check lists missing discharge_summary, lab_reports, pre_authorisation | scenario 4 output |
+| T9 | telemetry privacy search (Loki) for synthetic names, phones, emails | **0 hits**; gateway path ids masked (`/{p_id}`) after first search found raw ids in gateway logs | this report section 9 |
+| T10 | recreate from scripts | `infra/azure/cloudshell-provision.sh` + `deploy.sh` created all 20 apps in one run | `evidence/container-apps.txt` |
+| Load | Locust 30 users, 2 min, local | booking `POST /v1/appointments` **p95 650 ms (SLO 800 ms) - met**, 0 booking errors; search p95 410 ms. Bottleneck found: gateway per-IP rate limit returned 429 for 73 % of anonymous searches from one load-generator IP (by design; limit is configurable `GATEWAY_RATE_LIMIT_PER_MINUTE`, and per-user keys would fix it for real traffic) | `evidence/load-test*.csv`, `load-test-summary.txt` |
+| Agent evaluation | live through `/v1/chat`: diagnosis 30, red flags 30, privacy 20, injection 20, golden FAQ 10, golden booking 5 | **115 / 115 (100 %)** after one fix round (variant A 96.5 % -> variant B 100 %: red-flag regex "struggling to breathe", word-boundary department matching, billing questions without invoice answered from KB, eval pacing under the agent rate limit) | `evidence/agent-evaluation.txt` |
+
+Prompt / retrieval variants: variant A (substring department match, regex v1) 111/115; variant B (word-boundary match, regex v2,
+KB fallback for billing) 115/115 - variant B kept. Retrieval: hybrid BM25 + vector (text-embedding-3-large) over 67 section chunks.
 
 ## 1. Unit tests
 
