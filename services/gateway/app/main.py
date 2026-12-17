@@ -1,6 +1,7 @@
 """API gateway: the only external entry point. Routes /v1/* to services, validates JWTs (services re-validate),
 per-role rate limiting, request-size limit, correlation ids, gateway.request span, /v1/health/all."""
 import asyncio
+import re
 import time
 import uuid
 from collections import defaultdict, deque
@@ -38,6 +39,12 @@ RATE = env_int("GATEWAY_RATE_LIMIT_PER_MINUTE", 300)
 AGENT_RATE = env_int("GATEWAY_AGENT_RATE_LIMIT_PER_MINUTE", 30)
 MAX_BODY = env_int("GATEWAY_MAX_BODY_BYTES", 65536)
 _hits: dict = defaultdict(deque)
+_ID = re.compile(r"/(P|A|E|LO|RX|INV|ADM|APR|S)-[0-9A-Za-z-]+")
+
+
+def safe(path: str) -> str:
+    """Route template for telemetry: identifiers replaced, never patient ids in logs."""
+    return _ID.sub(lambda m: "/{" + m.group(1).lower() + "_id}", path.split("?")[0])
 
 app = FastAPI(title="Smart Hospital API Gateway", version=VERSION)
 client = httpx.AsyncClient(timeout=float(env("GATEWAY_UPSTREAM_TIMEOUT", "60")))
@@ -105,7 +112,7 @@ async def proxy(rest: str, request: Request):
     svc = resolve(path)
     role, status = "anonymous", 500
     ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "-").split(",")[0]
-    with tracer.start_as_current_span("gateway.request", attributes={"route": path.split("?")[0][:60]}) as span:
+    with tracer.start_as_current_span("gateway.request", attributes={"route": safe(path)[:60]}) as span:
         try:
             if svc is None:
                 status = 404
@@ -118,7 +125,7 @@ async def proxy(rest: str, request: Request):
             if not path.startswith(PUBLIC):
                 if not auth.lower().startswith("bearer "):
                     auth_failures.labels(**L(reason="missing_token")).inc()
-                    event("auth.missing_token", level=30, status=401, operation=path, audit=True)
+                    event("auth.missing_token", level=30, status=401, operation=safe(path), audit=True)
                     status = 401
                     return err("AUTH_INVALID", "missing bearer token", 401, cid)
                 try:
@@ -126,7 +133,7 @@ async def proxy(rest: str, request: Request):
                 except Exception as e:
                     reason = "expired_token" if "xpired" in str(e) else "invalid_token"
                     auth_failures.labels(**L(reason=reason)).inc()
-                    event("auth." + reason, level=30, status=401, operation=path, audit=True)
+                    event("auth." + reason, level=30, status=401, operation=safe(path), audit=True)
                     status = 401
                     return err("AUTH_INVALID", "invalid or expired token", 401, cid)
             context.user_role.set(role)
@@ -134,7 +141,7 @@ async def proxy(rest: str, request: Request):
             key_limit = AGENT_RATE if svc == "orchestrator" else RATE
             if limited(f"{role}:{ip}:{svc == 'orchestrator'}", key_limit):
                 status = 429
-                event("gateway.rate_limited", level=30, status=429, operation=path)
+                event("gateway.rate_limited", level=30, status=429, operation=safe(path))
                 return err("RATE_LIMITED", "too many requests", 429, cid)
             headers = {k: v for k, v in request.headers.items()
                        if k.lower() in ("authorization", "content-type", "accept", "traceparent")}
@@ -157,7 +164,7 @@ async def proxy(rest: str, request: Request):
             route = "/v1/" + rest.split("/")[0] if svc else "unmatched"
             http_requests.labels(**L(method=request.method, route=route, status=str(status))).inc()
             http_duration.labels(**L(method=request.method, route=route)).observe(time.perf_counter() - t0)
-            event("gateway.request", operation=f"{request.method} {path.split('?')[0]}", status=status,
+            event("gateway.request", operation=f"{request.method} {safe(path)}", status=status,
                   duration_ms=round((time.perf_counter() - t0) * 1000, 1), user_role=role)
 
 
