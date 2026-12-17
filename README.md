@@ -23,7 +23,6 @@ python scripts/scenarios.py      # runs the 5 end-to-end scenarios + acceptance/
 | http://localhost:16686 | Jaeger (distributed traces) |
 | http://localhost:15672 | RabbitMQ console (local only, guest/guest) |
 
-Progress against the case-study phases: [PROGRESS.md](PROGRESS.md).
 
 ## 1. Architecture
 
