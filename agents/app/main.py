@@ -103,7 +103,7 @@ def search(q: str, u=Depends(current_user)):
 
 try:   # MCP server over the same curated tools (agents and external MCP clients)
     _mcp = tools.mcp_server()
-    app.mount("/mcp", _mcp.streamable_http_app())
+    app.mount("/", _mcp.sse_app())   # mounted last: FastAPI routes keep precedence
 except Exception as _e:   # pragma: no cover
     event("mcp.disabled", level=30, exception=type(_e).__name__)
 

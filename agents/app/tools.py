@@ -211,9 +211,9 @@ TOOLS["get_result"] = get_results
 
 
 def mcp_server():
-    """Expose the same curated tools as an MCP server (streamable HTTP, mounted at /mcp)."""
+    """Expose the same curated tools as an MCP server (SSE transport: GET /mcp/sse, POST /mcp/messages/)."""
     from mcp.server.fastmcp import FastMCP
-    m = FastMCP("smart-hospital-mcp", stateless_http=True, streamable_http_path="/")
+    m = FastMCP("smart-hospital-mcp", sse_path="/mcp/sse", message_path="/mcp/messages/")
     for name, fn in TOOLS.items():
         if name in ("get_result",):
             continue
