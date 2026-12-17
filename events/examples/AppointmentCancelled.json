@@ -1,0 +1,17 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000004",
+  "event_type": "AppointmentCancelled",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:13:22Z",
+  "producer": "appointment-service",
+  "correlation_id": "c-8844",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0004-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a94",
+  "data": {
+    "appointment_id": "A-1021",
+    "patient_id": "P-1001",
+    "doctor_id": "D-17",
+    "slot": "2026-12-18T11:00:00+05:30",
+    "reason_code": "patient_request"
+  }
+}

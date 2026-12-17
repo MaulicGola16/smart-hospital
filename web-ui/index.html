@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CityCare Smart Hospital Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="banner" role="note">
+    Training system - synthetic data only. AI output is decision support, not clinical advice.
+  </div>
+
+  <!-- Login -->
+  <div id="login-view" class="login-view hidden">
+    <div class="login-card">
+      <div class="brand brand-lg">
+        <div class="logo">+</div>
+        <div>
+          <div class="brand-name">CityCare</div>
+          <div class="brand-sub">Smart Hospital Platform</div>
+        </div>
+      </div>
+      <form id="login-form" class="form">
+        <label>Username <input name="username" autocomplete="username" required placeholder="e.g. doctor1"></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn primary block">Sign in</button>
+      </form>
+      <div class="muted small mt">Quick login (synthetic personas):</div>
+      <div id="persona-buttons" class="persona-grid"></div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">+</div>
+        <div>
+          <div class="brand-name">CityCare</div>
+          <div class="brand-sub">Smart Hospital</div>
+        </div>
+      </div>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidebar-foot">
+        <label class="toggle"><input type="checkbox" id="all-tabs"> All tabs (demo)</label>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <h1 id="page-title">Overview</h1>
+        <div class="who">
+          <span id="who-name" class="who-name"></span>
+          <span id="who-role" class="badge role"></span>
+          <button id="logout-btn" class="btn">Logout</button>
+        </div>
+      </header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+
+  <!-- API log -->
+  <div id="apilog" class="apilog">
+    <div class="apilog-head">
+      <strong>API log</strong>
+      <span class="muted small" id="apilog-count">0 calls</span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="apilog-clear">Clear</button>
+      <button class="btn sm" id="apilog-toggle">Hide</button>
+    </div>
+    <div class="apilog-body">
+      <table class="table compact">
+        <thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>Latency</th><th>Correlation ID</th><th>Trace ID</th></tr></thead>
+        <tbody id="apilog-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

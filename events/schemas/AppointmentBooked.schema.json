@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/AppointmentBooked.schema.json",
+  "title": "AppointmentBooked data (v1)",
+  "description": "Schema for the `data` member of a AppointmentBooked envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appointment_id",
+    "patient_id",
+    "doctor_id",
+    "slot"
+  ],
+  "properties": {
+    "appointment_id": {
+      "type": "string",
+      "pattern": "^A-[A-Za-z0-9_-]+$",
+      "description": "Appointment id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor id"
+    },
+    "department": {
+      "type": "string",
+      "enum": [
+        "cardiology",
+        "dermatology",
+        "general-medicine",
+        "orthopaedics",
+        "paediatrics",
+        "ent",
+        "emergency"
+      ]
+    },
+    "slot_id": {
+      "type": "string",
+      "pattern": "^S-[A-Za-z0-9_-]+$",
+      "description": "Slot id"
+    },
+    "slot": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Slot start time"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "portal",
+        "reception"
+      ]
+    }
+  }
+}

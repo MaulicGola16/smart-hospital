@@ -1,0 +1,355 @@
+# Smart Hospital Platform - alert rules (case study section 7.7)
+# Severity: sev1 = page immediately, sev2 = urgent (on-call within 15 min), sev3 = business hours.
+# Every alert links to its runbook section in monitoring/runbook.md.
+#
+# DRILL NOTE: the `for:` windows below follow the spec. For the incident drill you may shorten them
+# (e.g. 10m -> 1m, 5m -> 1m) so that alerts fire within the drill time box; restore them afterwards.
+# Reload without restart:  curl -X POST http://localhost:9090/-/reload
+
+groups:
+  - name: availability
+    rules:
+      - alert: ServiceDown
+        # Availability test fails from 2 locations (both blackbox jobs) ...
+        expr: |
+          count by (instance) (probe_success{job=~"blackbox-.*"} == 0) >= 2
+        for: 1m
+        labels:
+          severity: sev1
+          team: platform
+        annotations:
+          summary: "Gateway availability test failing from 2 locations ({{ $labels.instance }})"
+          description: "Synthetic probe {{ $labels.instance }} has failed from both locations for more than 1 minute. Patients cannot reach the platform."
+          runbook_url: "monitoring/runbook.md#service-down"
+          dashboard: "01 - Platform and Service Health"
+
+      - alert: ServiceNoHealthyReplica
+        # ... or no healthy replica of a service is being scraped.
+        expr: |
+          sum by (service) (up{service!=""}) == 0
+        for: 1m
+        labels:
+          severity: sev1
+          team: platform
+        annotations:
+          summary: "No healthy replica of {{ $labels.service }}"
+          description: "Prometheus cannot scrape any replica of {{ $labels.service }} for more than 1 minute (container stopped, crashed or scaled to 0)."
+          runbook_url: "monitoring/runbook.md#service-down"
+          dashboard: "01 - Platform and Service Health"
+
+      - alert: HighFailureRate
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum by (service) (rate(http_requests_total[5m]))
+          ) > 0.05
+          and sum by (service) (rate(http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: sev2
+          team: service-owner
+        annotations:
+          summary: "{{ $labels.service }} failure rate {{ $value | humanizePercentage }} (> 5%)"
+          description: "More than 5% of requests to {{ $labels.service }} returned 5xx for 5 minutes."
+          runbook_url: "monitoring/runbook.md#high-failure-rate"
+          dashboard: "01 - Platform and Service Health"
+
+      - alert: ContainerInstability
+        expr: |
+          changes(process_start_time_seconds{service!=""}[15m]) > 3
+        for: 0m
+        labels:
+          severity: sev2
+          team: platform
+        annotations:
+          summary: "{{ $labels.service }} restarted {{ $value }} times in 15 minutes"
+          description: "Container {{ $labels.service }} ({{ $labels.instance }}) is restarting repeatedly (crash loop, OOM, failing probe or bad config)."
+          runbook_url: "monitoring/runbook.md#container-instability"
+          dashboard: "01 - Platform and Service Health"
+
+  - name: performance
+    rules:
+      - alert: BookingLatencyHigh
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{service="appointment", method="POST", route="/v1/appointments"}[5m]))
+          ) > 0.8
+        for: 10m
+        labels:
+          severity: sev3
+          team: service-owner
+        annotations:
+          summary: "Booking p95 latency {{ $value | humanizeDuration }} (> 800 ms)"
+          description: "p95 of POST /v1/appointments has been above 800 ms for 10 minutes."
+          runbook_url: "monitoring/runbook.md#booking-latency"
+          dashboard: "02 - API and Dependency Performance"
+
+      - alert: DatabasePressure
+        # Connection use above 80% for 10 minutes ...
+        expr: |
+          max by (service) (sh_db_pool_in_use / clamp_min(sh_db_pool_size, 1)) > 0.8
+        for: 10m
+        labels:
+          severity: sev3
+          team: platform
+        annotations:
+          summary: "{{ $labels.service }} DB connection pool {{ $value | humanizePercentage }} used"
+          description: "Database connection pool of {{ $labels.service }} above 80% for 10 minutes."
+          runbook_url: "monitoring/runbook.md#database-pressure"
+          dashboard: "02 - API and Dependency Performance"
+
+      - alert: DatabaseSlowQueries
+        # ... or database queries are slow (p95 > 500 ms) for 10 minutes (CPU proxy - no Azure Monitor).
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(sh_db_query_seconds_bucket[5m]))) > 0.5
+        for: 10m
+        labels:
+          severity: sev3
+          team: platform
+        annotations:
+          summary: "{{ $labels.service }} DB query p95 {{ $value | humanizeDuration }}"
+          description: "p95 database query time for {{ $labels.service }} above 500 ms for 10 minutes."
+          runbook_url: "monitoring/runbook.md#database-pressure"
+          dashboard: "02 - API and Dependency Performance"
+
+      - alert: HighCPU
+        # CPU above 85% of one core for 10 minutes.
+        expr: |
+          rate(process_cpu_seconds_total{service!=""}[5m]) > 0.85
+        for: 10m
+        labels:
+          severity: sev3
+          team: platform
+        annotations:
+          summary: "{{ $labels.service }} CPU {{ $value | humanizePercentage }} of a core"
+          description: "CPU of {{ $labels.service }} above 85% for 10 minutes."
+          runbook_url: "monitoring/runbook.md#database-pressure"
+          dashboard: "01 - Platform and Service Health"
+
+  - name: messaging
+    rules:
+      - alert: DeadLetterMessages
+        # Any dead-letter message older than 15 minutes, or more than 5 dead-lettered in 10 minutes.
+        expr: |
+          (max by (subscription) (max_over_time(sh_servicebus_dead_letter_messages[15m])) > 0
+            and min by (subscription) (min_over_time(sh_servicebus_dead_letter_messages[15m])) > 0)
+          or
+          (sum by (subscription) (sh_servicebus_dead_letter_messages)
+            - sum by (subscription) (sh_servicebus_dead_letter_messages offset 10m) > 5)
+        for: 0m
+        labels:
+          severity: sev2
+          team: service-owner
+        annotations:
+          summary: "Dead-letter messages on subscription {{ $labels.subscription }}"
+          description: "Subscription {{ $labels.subscription }} has dead-lettered messages for more than 15 minutes, or more than 5 new in 10 minutes."
+          runbook_url: "monitoring/runbook.md#dead-letter-messages"
+          dashboard: "04 - Messaging and Workflow"
+
+      - alert: DeadLetterSpikeByConsumer
+        expr: |
+          sum by (service, event_type) (increase(sh_events_dead_lettered_total[10m])) > 5
+        for: 0m
+        labels:
+          severity: sev2
+          team: service-owner
+        annotations:
+          summary: "{{ $labels.service }} dead-lettered {{ $value }} {{ $labels.event_type }} events in 10m"
+          description: "Consumer {{ $labels.service }} is moving {{ $labels.event_type }} events to the dead-letter queue."
+          runbook_url: "monitoring/runbook.md#dead-letter-messages"
+          dashboard: "04 - Messaging and Workflow"
+
+      - alert: EventBacklog
+        # Oldest message age above 2 minutes on critical topics (lab, prescriptions -> pharmacy).
+        expr: |
+          max by (subscription) (sh_servicebus_oldest_message_age_seconds{subscription=~"lab|pharmacy"}) > 120
+        for: 1m
+        labels:
+          severity: sev2
+          team: platform
+        annotations:
+          summary: "Backlog on {{ $labels.subscription }}: oldest message {{ $value | humanizeDuration }}"
+          description: "Oldest unprocessed message on critical subscription {{ $labels.subscription }} is older than 2 minutes. Consumer down or slow."
+          runbook_url: "monitoring/runbook.md#event-backlog"
+          dashboard: "04 - Messaging and Workflow"
+
+      - alert: OutboxBacklog
+        expr: |
+          max by (service) (sh_outbox_pending) > 100
+        for: 5m
+        labels:
+          severity: sev3
+          team: service-owner
+        annotations:
+          summary: "{{ $labels.service }} outbox has {{ $value }} unpublished events"
+          description: "Outbox relay of {{ $labels.service }} is not draining (Service Bus unavailable? EVENT_PUBLISH_FAILED)."
+          runbook_url: "monitoring/runbook.md#event-backlog"
+          dashboard: "04 - Messaging and Workflow"
+
+  - name: clinical
+    rules:
+      - alert: CriticalLabAlertLate
+        expr: |
+          max(sh_lab_critical_unacked) > 0
+          or sum(increase(sh_lab_critical_alerts_total{status="late"}[5m])) > 0
+        for: 0m
+        labels:
+          severity: sev1
+          team: clinical
+        annotations:
+          summary: "Critical lab value not acknowledged within 60 seconds"
+          description: "A CriticalLabValueDetected alert was not acknowledged by a doctor within the target time. Patient safety risk."
+          runbook_url: "monitoring/runbook.md#critical-lab-alert-late"
+          dashboard: "03 - Clinical Operations"
+
+  - name: ai
+    rules:
+      - alert: LLMThrottling
+        expr: |
+          (
+            sum(rate(sh_llm_errors_total{code="429"}[10m]))
+            /
+            sum(rate(sh_llm_requests_total[10m]))
+          ) > 0.10
+        for: 10m
+        labels:
+          severity: sev3
+          team: ai
+        annotations:
+          summary: "Azure OpenAI 429 rate {{ $value | humanizePercentage }} (> 10%)"
+          description: "More than 10% of LLM calls are throttled (429) for 10 minutes."
+          runbook_url: "monitoring/runbook.md#llm-throttling"
+          dashboard: "05 - Agents and LLM"
+
+      - alert: AgentFailures
+        # Supports drill 3 (wrong OpenAI deployment name): agent runs failing.
+        expr: |
+          sum by (agent) (rate(sh_agent_runs_total{status="failed"}[5m]))
+          / clamp_min(sum by (agent) (rate(sh_agent_runs_total[5m])), 1e-9) > 0.2
+          and sum by (agent) (increase(sh_agent_runs_total[5m])) >= 3
+        for: 2m
+        labels:
+          severity: sev2
+          team: ai
+        annotations:
+          summary: "Agent {{ $labels.agent }} failing ({{ $value | humanizePercentage }} of runs)"
+          description: "More than 20% of {{ $labels.agent }} runs fail with a system error (LLM error / CONFIG_ERROR)."
+          runbook_url: "monitoring/runbook.md#agent-failures"
+          dashboard: "05 - Agents and LLM"
+
+      - alert: GuardrailSpike
+        # Blocks in the last hour above 3x the hourly average of the last day (daily baseline).
+        expr: |
+          sum by (agent) (increase(sh_agent_guardrail_blocks_total[1h]))
+          > 3 * clamp_min(sum by (agent) (increase(sh_agent_guardrail_blocks_total[1d])) / 24, 1)
+        for: 5m
+        labels:
+          severity: sev3
+          team: ai
+        annotations:
+          summary: "Guardrail blocks for {{ $labels.agent }} above 3x daily baseline"
+          description: "{{ $value }} guardrail blocks in the last hour for {{ $labels.agent }}."
+          runbook_url: "monitoring/runbook.md#guardrail-spike"
+          dashboard: "05 - Agents and LLM"
+
+      - alert: TokenBudgetExceeded
+        # Daily token budget (DAILY_TOKEN_BUDGET = 200000). 80% warning is sev3 too.
+        expr: |
+          sum(increase(sh_llm_tokens_total[24h])) > 200000
+        for: 0m
+        labels:
+          severity: sev3
+          team: ai
+          budget: "100%"
+        annotations:
+          summary: "Daily LLM token budget exceeded ({{ $value }} tokens > 200000)"
+          description: "Token use in the last 24h is above the daily budget."
+          runbook_url: "monitoring/runbook.md#token-cost-budget"
+          dashboard: "05 - Agents and LLM"
+
+      - alert: TokenBudget80Percent
+        expr: |
+          sum(increase(sh_llm_tokens_total[24h])) > 0.8 * 200000
+        for: 0m
+        labels:
+          severity: sev3
+          team: ai
+          budget: "80%"
+        annotations:
+          summary: "Daily LLM token use at {{ $value }} (80% of 200000 budget)"
+          description: "Token use in the last 24h passed 80% of the daily budget."
+          runbook_url: "monitoring/runbook.md#token-cost-budget"
+          dashboard: "05 - Agents and LLM"
+
+      - alert: CostBudgetExceeded
+        # Daily cost budget USD 5 (monthly budget alerts 80/100% are configured with an Azure Cost Management budget).
+        expr: |
+          sum(increase(sh_llm_cost_usd_total[24h])) > 5
+        for: 0m
+        labels:
+          severity: sev3
+          team: ai
+        annotations:
+          summary: "Estimated LLM cost today ${{ $value | printf \"%.2f\" }} (> $5)"
+          description: "Estimated Azure OpenAI spend in the last 24h is above the daily budget."
+          runbook_url: "monitoring/runbook.md#token-cost-budget"
+          dashboard: "05 - Agents and LLM"
+
+  - name: security
+    rules:
+      - alert: SuspiciousAccess
+        # More than 10 forbidden accesses in 5 minutes from one role (one source).
+        expr: |
+          sum by (role) (increase(sh_access_denied_total[5m])) > 10
+        for: 0m
+        labels:
+          severity: sev2
+          team: security
+        annotations:
+          summary: "{{ $value }} forbidden (403) accesses in 5 min by role {{ $labels.role }}"
+          description: "More than 10 access-denied events in 5 minutes from role {{ $labels.role }}."
+          runbook_url: "monitoring/runbook.md#suspicious-access"
+          dashboard: "06 - Security and Audit"
+
+      - alert: AuthFailureSpike
+        # Forged / expired tokens (drill 4).
+        expr: |
+          sum by (service, reason) (increase(sh_auth_failures_total[5m])) > 10
+        for: 0m
+        labels:
+          severity: sev2
+          team: security
+        annotations:
+          summary: "{{ $value }} auth failures ({{ $labels.reason }}) on {{ $labels.service }} in 5 min"
+          description: "Spike of invalid / expired / forged tokens - possible attack or broken client."
+          runbook_url: "monitoring/runbook.md#suspicious-access"
+          dashboard: "06 - Security and Audit"
+
+      - alert: AfterHoursRestrictedAccess
+        expr: |
+          sum by (role) (increase(sh_restricted_access_total{after_hours="true"}[5m])) > 0
+        for: 0m
+        labels:
+          severity: sev2
+          team: security
+        annotations:
+          summary: "Restricted records accessed outside working hours by role {{ $labels.role }}"
+          description: "{{ $value }} restricted-record accesses after hours. Review the audit log."
+          runbook_url: "monitoring/runbook.md#suspicious-access"
+          dashboard: "06 - Security and Audit"
+
+  - name: config
+    rules:
+      - alert: DependencyCircuitOpen
+        expr: |
+          max by (service, target) (sh_circuit_breaker_open) == 1
+        for: 2m
+        labels:
+          severity: sev2
+          team: service-owner
+        annotations:
+          summary: "Circuit breaker {{ $labels.service }} -> {{ $labels.target }} open"
+          description: "Calls from {{ $labels.service }} to {{ $labels.target }} are short-circuited (DEP_UNAVAILABLE / DEP_TIMEOUT)."
+          runbook_url: "monitoring/runbook.md#high-failure-rate"
+          dashboard: "02 - API and Dependency Performance"

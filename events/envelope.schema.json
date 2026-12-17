@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/envelope.schema.json",
+  "title": "Smart Hospital event envelope (v1)",
+  "description": "Common envelope for every event published to the Service Bus topic `hospital-events` (case study section 4.3). The `data` member is validated against events/schemas/<event_type>.schema.json. Events carry identifiers and references only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "event_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "traceparent",
+    "data"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id; also the Service Bus message_id. Consumers store it to ignore duplicates (idempotency)."
+    },
+    "event_type": {
+      "type": "string",
+      "description": "Past-tense event name. Also set as the Service Bus application property `event_type`, used by subscription SQL filters.",
+      "enum": [
+        "PatientRegistered",
+        "AppointmentBooked",
+        "AppointmentRescheduled",
+        "AppointmentCancelled",
+        "PatientCheckedIn",
+        "LabOrdered",
+        "LabResultReady",
+        "CriticalLabValueDetected",
+        "PrescriptionIssued",
+        "MedicationDispensed",
+        "StockBelowReorderLevel",
+        "EncounterClosed",
+        "PatientAdmitted",
+        "PatientDischarged",
+        "InvoiceGenerated",
+        "PaymentReceived"
+      ]
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Incremented only for breaking changes; additive fields keep the same version."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC time the business fact happened (ISO 8601)."
+    },
+    "producer": {
+      "type": "string",
+      "enum": [
+        "identity-service",
+        "patient-service",
+        "doctor-staff-service",
+        "appointment-service",
+        "emr-service",
+        "lab-service",
+        "pharmacy-service",
+        "billing-service",
+        "bed-ward-service",
+        "notification-service"
+      ],
+      "description": "Service that wrote the event to its outbox."
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Follows the business flow across services, events and agents (x-correlation-id header)."
+    },
+    "traceparent": {
+      "type": "string",
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+      "description": "W3C trace context so the consumer continues the producer's trace."
+    },
+    "patient_ref": {
+      "type": ["string", "null"],
+      "pattern": "^p_[0-9a-f]{6,64}$",
+      "description": "Pseudonymous patient reference: HMAC-SHA256(PATIENT_REF_HMAC_KEY, patient_id), truncated. Never a name or contact detail. Null for events not about a patient (e.g. StockBelowReorderLevel)."
+    },
+    "data": {
+      "type": "object",
+      "description": "Event-specific payload; see events/schemas/<event_type>.schema.json."
+    }
+  }
+}

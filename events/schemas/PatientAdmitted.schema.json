@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PatientAdmitted.schema.json",
+  "title": "PatientAdmitted data (v1)",
+  "description": "Schema for the `data` member of a PatientAdmitted envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "admission_id",
+    "patient_id",
+    "bed_id",
+    "ward"
+  ],
+  "properties": {
+    "admission_id": {
+      "type": "string",
+      "pattern": "^ADM-[A-Za-z0-9_-]+$",
+      "description": "Admission id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "bed_id": {
+      "type": "string",
+      "pattern": "^B-[A-Za-z0-9_-]+$",
+      "description": "Bed id"
+    },
+    "ward": {
+      "type": "string",
+      "enum": [
+        "general",
+        "semi-private",
+        "private",
+        "icu"
+      ]
+    },
+    "admitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Admission time"
+    }
+  }
+}

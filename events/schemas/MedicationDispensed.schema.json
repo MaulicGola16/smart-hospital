@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/MedicationDispensed.schema.json",
+  "title": "MedicationDispensed data (v1)",
+  "description": "Schema for the `data` member of a MedicationDispensed envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prescription_id",
+    "dispense_id",
+    "patient_id",
+    "items"
+  ],
+  "properties": {
+    "prescription_id": {
+      "type": "string",
+      "pattern": "^RX-[A-Za-z0-9_-]+$",
+      "description": "Prescription id"
+    },
+    "dispense_id": {
+      "type": "string",
+      "pattern": "^DSP-[A-Za-z0-9_-]+$",
+      "description": "Dispense id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "drug_id",
+          "quantity"
+        ],
+        "properties": {
+          "drug_id": {
+            "type": "string",
+            "pattern": "^DRG-[A-Za-z0-9_-]+$",
+            "description": "Drug catalogue id"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "override_reason_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "clinician_confirmed",
+        "dose_adjusted",
+        "alternative_unavailable"
+      ]
+    }
+  }
+}

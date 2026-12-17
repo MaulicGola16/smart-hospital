@@ -1,0 +1,101 @@
+# Smart Hospital Platform - SLI recording rules (case study section 7.8)
+# Naming: sli:<name>:ratio_rate<window>. See monitoring/slo.md for targets.
+# Note: 30d/7d windows need Prometheus retention >= 30d (--storage.tsdb.retention.time=30d).
+# For short-lived demo environments the 5m/1h series give the same SLI over a shorter window.
+
+groups:
+  - name: slo-sli
+    interval: 30s
+    rules:
+      # 1. Gateway availability (successful health checks) - target 99.5% / 30d
+      - record: sli:gateway_availability:ratio_rate5m
+        expr: avg(avg_over_time(probe_success{job=~"blackbox-.*", instance=~".*/health"}[5m]))
+      - record: sli:gateway_availability:ratio_rate1h
+        expr: avg(avg_over_time(probe_success{job=~"blackbox-.*", instance=~".*/health"}[1h]))
+      - record: sli:gateway_availability:ratio_rate30d
+        expr: avg(avg_over_time(probe_success{job=~"blackbox-.*", instance=~".*/health"}[30d]))
+
+      # 2. Booking API requests faster than 800 ms - target 95% / 30d (bucket le="0.8" exists)
+      - record: sli:booking_latency_good:ratio_rate5m
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{service="appointment", method="POST", route="/v1/appointments", le="0.8"}[5m]))
+          / sum(rate(http_request_duration_seconds_count{service="appointment", method="POST", route="/v1/appointments"}[5m]))
+      - record: sli:booking_latency_good:ratio_rate30d
+        expr: |
+          sum(increase(http_request_duration_seconds_bucket{service="appointment", method="POST", route="/v1/appointments", le="0.8"}[30d]))
+          / sum(increase(http_request_duration_seconds_count{service="appointment", method="POST", route="/v1/appointments"}[30d]))
+
+      # 3. Booking requests succeeding (non-5xx) - target 99% / 30d
+      - record: sli:booking_success:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{service="appointment", method="POST", route="/v1/appointments", status!~"5.."}[5m]))
+          / sum(rate(http_requests_total{service="appointment", method="POST", route="/v1/appointments"}[5m]))
+      - record: sli:booking_success:ratio_rate30d
+        expr: |
+          sum(increase(http_requests_total{service="appointment", method="POST", route="/v1/appointments", status!~"5.."}[30d]))
+          / sum(increase(http_requests_total{service="appointment", method="POST", route="/v1/appointments"}[30d]))
+
+      # 4. Lab results delivered to EMR within 60 s of entry - target 95% / 7d
+      #    (event latency of lab result events consumed by EMR; histogram has a 60 s bucket)
+      - record: sli:lab_result_delivery:ratio_rate5m
+        expr: |
+          sum(rate(sh_events_latency_seconds_bucket{service="emr", event_type=~"(?i).*lab.?result.*", le="60"}[5m]))
+          / sum(rate(sh_events_latency_seconds_count{service="emr", event_type=~"(?i).*lab.?result.*"}[5m]))
+      - record: sli:lab_result_delivery:ratio_rate7d
+        expr: |
+          sum(increase(sh_events_latency_seconds_bucket{service="emr", event_type=~"(?i).*lab.?result.*", le="60"}[7d]))
+          / sum(increase(sh_events_latency_seconds_count{service="emr", event_type=~"(?i).*lab.?result.*"}[7d]))
+
+      # 5. Critical lab alerts delivered (acknowledged) within 1 minute - target 99% / 7d
+      - record: sli:critical_alert_delivery:ratio_rate1h
+        expr: |
+          1 - (
+            sum(increase(sh_lab_critical_alerts_total{status="late"}[1h]))
+            / clamp_min(sum(increase(sh_lab_critical_alerts_total{status="sent"}[1h])), 1)
+          )
+      - record: sli:critical_alert_delivery:ratio_rate7d
+        expr: |
+          1 - (
+            sum(increase(sh_lab_critical_alerts_total{status="late"}[7d]))
+            / clamp_min(sum(increase(sh_lab_critical_alerts_total{status="sent"}[7d])), 1)
+          )
+
+      # 6. Events processed without dead-lettering - target 99.9% / 7d
+      - record: sli:events_processed_ok:ratio_rate5m
+        expr: |
+          1 - (
+            sum(rate(sh_events_dead_lettered_total[5m]))
+            / clamp_min(sum(rate(sh_events_consumed_total[5m])) + sum(rate(sh_events_dead_lettered_total[5m])), 1e-9)
+          )
+      - record: sli:events_processed_ok:ratio_rate7d
+        expr: |
+          1 - (
+            sum(increase(sh_events_dead_lettered_total[7d]))
+            / clamp_min(sum(increase(sh_events_consumed_total[7d])) + sum(increase(sh_events_dead_lettered_total[7d])), 1)
+          )
+
+      # 7. Agent requests completed without system error - target 97% / 7d
+      #    ("blocked" by guardrail is a correct outcome, not a system error)
+      - record: sli:agent_success:ratio_rate5m
+        expr: |
+          sum(rate(sh_agent_runs_total{status!="failed"}[5m])) / sum(rate(sh_agent_runs_total[5m]))
+      - record: sli:agent_success:ratio_rate7d
+        expr: |
+          sum(increase(sh_agent_runs_total{status!="failed"}[7d])) / sum(increase(sh_agent_runs_total[7d]))
+
+      # Error budget burn for gateway (fast burn = 14.4x over 1h)
+      - record: slo:gateway_availability:error_budget_burn1h
+        expr: (1 - sli:gateway_availability:ratio_rate1h) / (1 - 0.995)
+
+  - name: slo-alerts
+    rules:
+      - alert: GatewayErrorBudgetFastBurn
+        expr: slo:gateway_availability:error_budget_burn1h > 14.4
+        for: 5m
+        labels:
+          severity: sev2
+          team: platform
+        annotations:
+          summary: "Gateway availability error budget burning {{ $value | printf \"%.1f\" }}x"
+          description: "At this rate the 30-day 99.5% availability budget is gone in about 2 days."
+          runbook_url: "monitoring/runbook.md#service-down"

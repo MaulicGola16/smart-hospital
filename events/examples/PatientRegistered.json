@@ -1,0 +1,15 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000001",
+  "event_type": "PatientRegistered",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:10:22Z",
+  "producer": "patient-service",
+  "correlation_id": "c-8841",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0001-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a91",
+  "data": {
+    "patient_id": "P-1001",
+    "registered_by_role": "receptionist",
+    "consent_recorded": true
+  }
+}

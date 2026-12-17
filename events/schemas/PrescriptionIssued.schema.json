@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PrescriptionIssued.schema.json",
+  "title": "PrescriptionIssued data (v1)",
+  "description": "Schema for the `data` member of a PrescriptionIssued envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prescription_id",
+    "patient_id",
+    "items"
+  ],
+  "properties": {
+    "prescription_id": {
+      "type": "string",
+      "pattern": "^RX-[A-Za-z0-9_-]+$",
+      "description": "Prescription id"
+    },
+    "encounter_id": {
+      "type": "string",
+      "pattern": "^E-[A-Za-z0-9_-]+$",
+      "description": "Encounter id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Prescriber"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "drug_id",
+          "quantity"
+        ],
+        "properties": {
+          "drug_id": {
+            "type": "string",
+            "pattern": "^DRG-[A-Za-z0-9_-]+$",
+            "description": "Drug catalogue id"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

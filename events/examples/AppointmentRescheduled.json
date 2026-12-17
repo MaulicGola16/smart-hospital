@@ -1,0 +1,18 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000003",
+  "event_type": "AppointmentRescheduled",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:12:22Z",
+  "producer": "appointment-service",
+  "correlation_id": "c-8843",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0003-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a93",
+  "data": {
+    "appointment_id": "A-1021",
+    "patient_id": "P-1001",
+    "doctor_id": "D-17",
+    "old_slot": "2026-12-18T10:30:00+05:30",
+    "slot": "2026-12-18T11:00:00+05:30",
+    "channel": "portal"
+  }
+}

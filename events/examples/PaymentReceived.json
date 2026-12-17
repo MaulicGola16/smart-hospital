@@ -1,0 +1,18 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000010",
+  "event_type": "PaymentReceived",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:25:22Z",
+  "producer": "billing-service",
+  "correlation_id": "c-8856",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0010-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3aa0",
+  "data": {
+    "payment_id": "PAY-6001",
+    "invoice_id": "INV-8001",
+    "patient_id": "P-1004",
+    "amount": 18450.0,
+    "currency": "INR",
+    "method": "insurance_mock"
+  }
+}

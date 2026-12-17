@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/EncounterClosed.schema.json",
+  "title": "EncounterClosed data (v1)",
+  "description": "Schema for the `data` member of a EncounterClosed envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "encounter_id",
+    "patient_id",
+    "services"
+  ],
+  "properties": {
+    "encounter_id": {
+      "type": "string",
+      "pattern": "^E-[A-Za-z0-9_-]+$",
+      "description": "Encounter id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor id"
+    },
+    "department": {
+      "type": "string",
+      "enum": [
+        "cardiology",
+        "dermatology",
+        "general-medicine",
+        "orthopaedics",
+        "paediatrics",
+        "ent",
+        "emergency"
+      ]
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Tariff service code, e.g. CONSULT-DERM"
+      }
+    }
+  }
+}

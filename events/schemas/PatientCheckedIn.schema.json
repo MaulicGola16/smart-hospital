@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PatientCheckedIn.schema.json",
+  "title": "PatientCheckedIn data (v1)",
+  "description": "Schema for the `data` member of a PatientCheckedIn envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appointment_id",
+    "patient_id",
+    "time"
+  ],
+  "properties": {
+    "appointment_id": {
+      "type": "string",
+      "pattern": "^A-[A-Za-z0-9_-]+$",
+      "description": "Appointment id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor id"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Check-in time"
+    },
+    "walk_in": {
+      "type": "boolean"
+    }
+  }
+}

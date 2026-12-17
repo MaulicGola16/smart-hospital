@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/StockBelowReorderLevel.schema.json",
+  "title": "StockBelowReorderLevel data (v1)",
+  "description": "Schema for the `data` member of a StockBelowReorderLevel envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "drug_id",
+    "level",
+    "reorder_level"
+  ],
+  "properties": {
+    "drug_id": {
+      "type": "string",
+      "pattern": "^DRG-[A-Za-z0-9_-]+$",
+      "description": "Drug id"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reorder_level": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "category": {
+      "type": "string"
+    }
+  }
+}

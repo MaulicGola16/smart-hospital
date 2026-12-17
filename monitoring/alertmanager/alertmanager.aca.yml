@@ -1,0 +1,49 @@
+# Smart Hospital Platform - Alertmanager (Azure Container Apps)
+# Internal DNS by app name: the notification container app is reachable as http://notification (port 80).
+# "action-group" = our equivalent of an Azure Monitor action group.
+global:
+  resolve_timeout: 5m
+  # smtp_smarthost: 'smtp.office365.com:587'
+  # smtp_from: 'alerts@smarthospital.example'
+  # smtp_auth_username: 'alerts@smarthospital.example'
+  # smtp_auth_password_file: /etc/alertmanager/smtp_password
+
+route:
+  receiver: action-group
+  group_by: ['alertname', 'service', 'subscription']
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="sev1"']
+      receiver: action-group-sev1
+      group_wait: 0s
+      repeat_interval: 15m
+    - matchers: ['severity="sev2"']
+      receiver: action-group
+      repeat_interval: 1h
+    - matchers: ['severity="sev3"']
+      receiver: action-group
+      repeat_interval: 4h
+
+inhibit_rules:
+  - source_matchers: ['alertname="ServiceNoHealthyReplica"']
+    target_matchers: ['severity=~"sev2|sev3"']
+    equal: ['service']
+  - source_matchers: ['alertname="TokenBudgetExceeded"']
+    target_matchers: ['alertname="TokenBudget80Percent"']
+
+receivers:
+  - name: action-group
+    webhook_configs:
+      - url: 'http://notification/v1/alerts/webhook'
+        send_resolved: true
+        max_alerts: 50
+    # email_configs:
+    #   - to: 'oncall@smarthospital.example'
+    #     send_resolved: true
+
+  - name: action-group-sev1
+    webhook_configs:
+      - url: 'http://notification/v1/alerts/webhook'
+        send_resolved: true

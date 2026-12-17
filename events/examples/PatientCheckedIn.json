@@ -1,0 +1,17 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000005",
+  "event_type": "PatientCheckedIn",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:14:22Z",
+  "producer": "appointment-service",
+  "correlation_id": "c-8845",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0005-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a95",
+  "data": {
+    "appointment_id": "A-1022",
+    "patient_id": "P-1002",
+    "doctor_id": "D-04",
+    "time": "2026-12-17T09:02:11+05:30",
+    "walk_in": true
+  }
+}

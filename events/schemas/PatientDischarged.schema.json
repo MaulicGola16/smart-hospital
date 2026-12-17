@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PatientDischarged.schema.json",
+  "title": "PatientDischarged data (v1)",
+  "description": "Schema for the `data` member of a PatientDischarged envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "admission_id",
+    "patient_id",
+    "bed_id",
+    "status"
+  ],
+  "properties": {
+    "admission_id": {
+      "type": "string",
+      "pattern": "^ADM-[A-Za-z0-9_-]+$",
+      "description": "Admission id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "bed_id": {
+      "type": "string",
+      "pattern": "^B-[A-Za-z0-9_-]+$",
+      "description": "Released bed id"
+    },
+    "discharged_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Discharge time"
+    },
+    "length_of_stay_days": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "discharged",
+        "admission_cancelled"
+      ],
+      "description": "admission_cancelled is the saga compensation"
+    }
+  }
+}

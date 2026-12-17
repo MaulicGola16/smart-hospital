@@ -1,0 +1,7 @@
+.git
+.env
+**/__pycache__
+**/*.pyc
+**/local.db
+docs/screenshots
+web-ui

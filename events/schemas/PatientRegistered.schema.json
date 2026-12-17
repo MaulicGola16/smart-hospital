@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PatientRegistered.schema.json",
+  "title": "PatientRegistered data (v1)",
+  "description": "Schema for the `data` member of a PatientRegistered envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "patient_id",
+    "consent_recorded"
+  ],
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id (internal)"
+    },
+    "registered_by_role": {
+      "type": "string",
+      "enum": [
+        "receptionist",
+        "patient",
+        "admin"
+      ]
+    },
+    "consent_recorded": {
+      "type": "boolean"
+    }
+  }
+}

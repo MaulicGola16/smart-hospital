@@ -1,0 +1,22 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-00000000000a",
+  "event_type": "MedicationDispensed",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:19:22Z",
+  "producer": "pharmacy-service",
+  "correlation_id": "c-8850",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e000a-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a9a",
+  "data": {
+    "prescription_id": "RX-7001",
+    "dispense_id": "DSP-5001",
+    "patient_id": "P-1002",
+    "items": [
+      {
+        "drug_id": "DRG-WARF",
+        "quantity": 30
+      }
+    ],
+    "override_reason_code": null
+  }
+}

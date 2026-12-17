@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/CriticalLabValueDetected.schema.json",
+  "title": "CriticalLabValueDetected data (v1)",
+  "description": "Schema for the `data` member of a CriticalLabValueDetected envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order_id",
+    "patient_id",
+    "test",
+    "value"
+  ],
+  "properties": {
+    "order_id": {
+      "type": "string",
+      "pattern": "^LO-[A-Za-z0-9_-]+$",
+      "description": "Lab order id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "ordering_doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor to alert"
+    },
+    "test": {
+      "type": "string",
+      "description": "Test code, e.g. K"
+    },
+    "value": {
+      "type": "number",
+      "description": "Numeric value; identifiers only, no free text"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "high",
+        "low"
+      ]
+    },
+    "result_ref": {
+      "type": "string",
+      "pattern": "^LR-[A-Za-z0-9_-]+$",
+      "description": "Result reference"
+    }
+  }
+}

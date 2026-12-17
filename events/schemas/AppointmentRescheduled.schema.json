@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/AppointmentRescheduled.schema.json",
+  "title": "AppointmentRescheduled data (v1)",
+  "description": "Schema for the `data` member of a AppointmentRescheduled envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appointment_id",
+    "patient_id",
+    "doctor_id",
+    "old_slot",
+    "slot"
+  ],
+  "properties": {
+    "appointment_id": {
+      "type": "string",
+      "pattern": "^A-[A-Za-z0-9_-]+$",
+      "description": "Appointment id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor id"
+    },
+    "old_slot": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Previous slot"
+    },
+    "slot": {
+      "type": "string",
+      "format": "date-time",
+      "description": "New slot"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "portal",
+        "reception"
+      ]
+    }
+  }
+}

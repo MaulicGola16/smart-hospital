@@ -1,0 +1,20 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000008",
+  "event_type": "CriticalLabValueDetected",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:17:22Z",
+  "producer": "lab-service",
+  "correlation_id": "c-8848",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0008-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a98",
+  "data": {
+    "order_id": "LO-3302",
+    "patient_id": "P-1003",
+    "ordering_doctor_id": "D-01",
+    "test": "K",
+    "value": 6.8,
+    "unit": "mmol/L",
+    "direction": "high",
+    "result_ref": "LR-9002"
+  }
+}

@@ -1,0 +1,147 @@
+name: smart-hospital
+# One command: docker compose up -d --build
+# Published to the host: web-ui 8081, gateway 8080, Grafana 3300, Prometheus 9091, Alertmanager 9094,
+# Jaeger 16686, RabbitMQ console 15672. Everything else is internal (like internal ingress on Container Apps).
+
+x-svc: &svc
+  restart: unless-stopped
+  env_file: .env
+  networks: [hospital]
+  depends_on:
+    postgres: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+x-env: &common-env
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  LOKI_URL: http://loki:3100
+  PROMETHEUS_URL: http://prometheus:9090
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_PASSWORD: "${PG_PASSWORD:-localdev}" }
+    volumes: [pg-data:/var/lib/postgresql/data, ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 20 }
+    networks: [hospital]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    ports: ["15672:15672"]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 10s, retries: 20 }
+    networks: [hospital]
+
+  identity:
+    <<: *svc
+    build: { context: ., dockerfile: services/identity/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: identity, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/identity" }
+  patient:
+    <<: *svc
+    build: { context: ., dockerfile: services/patient/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: patient, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/patient" }
+  doctor-staff:
+    <<: *svc
+    build: { context: ., dockerfile: services/doctor_staff/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: doctor-staff, SERVICEBUS_SUBSCRIPTION: doctor, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/doctor_staff" }
+  appointment:
+    <<: *svc
+    build: { context: ., dockerfile: services/appointment/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: appointment, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/appointment" }
+  emr:
+    <<: *svc
+    build: { context: ., dockerfile: services/emr/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: emr, SERVICEBUS_SUBSCRIPTION: emr, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/emr" }
+  lab:
+    <<: *svc
+    build: { context: ., dockerfile: services/lab/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: lab, SERVICEBUS_SUBSCRIPTION: lab, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/lab" }
+  pharmacy:
+    <<: *svc
+    build: { context: ., dockerfile: services/pharmacy/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: pharmacy, SERVICEBUS_SUBSCRIPTION: pharmacy, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/pharmacy" }
+  billing:
+    <<: *svc
+    build: { context: ., dockerfile: services/billing/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: billing, SERVICEBUS_SUBSCRIPTION: billing, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/billing" }
+  bed-ward:
+    <<: *svc
+    build: { context: ., dockerfile: services/bed_ward/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: bed-ward, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/bed_ward" }
+  notification:
+    <<: *svc
+    build: { context: ., dockerfile: services/notification/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: notification, SERVICEBUS_SUBSCRIPTION: notification, RABBITMQ_MGMT_URL: "http://rabbitmq:15672", DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/notification" }
+  agents:
+    <<: *svc
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: agents, KB_DIR: /app/kb, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/agents" }
+  orchestrator:
+    <<: *svc
+    build: { context: ., dockerfile: agents/orchestrator.Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: orchestrator, SERVICEBUS_SUBSCRIPTION: agents, DATABASE_URL: "postgresql://postgres:${PG_PASSWORD:-localdev}@postgres/orchestrator" }
+  gateway:
+    <<: *svc
+    build: { context: ., dockerfile: services/gateway/Dockerfile }
+    environment: { <<: *common-env, SERVICE_NAME: gateway }
+    ports: ["8080:8000"]
+  web-ui:
+    build: { context: ./web-ui }
+    restart: unless-stopped
+    environment: { GATEWAY_URL: "http://gateway:8000" }
+    ports: ["8081:8080"]
+    depends_on: [gateway]
+    networks: [hospital]
+
+  # ------------------------------------------------------------- observability (Prometheus + Grafana stack)
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.enable-lifecycle", "--storage.tsdb.retention.time=30d"]
+    volumes: [./monitoring/prometheus:/etc/prometheus:ro]
+    ports: ["9091:9090"]
+    networks: [hospital]
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes: [./monitoring/alertmanager:/etc/alertmanager:ro]
+    ports: ["9094:9093"]
+    networks: [hospital]
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: [./monitoring/blackbox:/etc/blackbox:ro]
+    networks: [hospital]
+  loki:
+    image: grafana/loki:3.1.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes: [./monitoring/loki:/etc/loki:ro]
+    networks: [hospital]
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    restart: unless-stopped
+    environment: { COLLECTOR_OTLP_ENABLED: "true" }
+    ports: ["16686:16686"]
+    networks: [hospital]
+  grafana:
+    image: grafana/grafana:11.2.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3300:3000"]
+    networks: [hospital]
+
+networks:
+  hospital: {}
+
+volumes:
+  pg-data: {}

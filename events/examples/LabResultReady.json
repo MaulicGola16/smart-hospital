@@ -1,0 +1,18 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000007",
+  "event_type": "LabResultReady",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:16:22Z",
+  "producer": "lab-service",
+  "correlation_id": "c-8847",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0007-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a97",
+  "data": {
+    "order_id": "LO-3301",
+    "patient_id": "P-1002",
+    "result_ref": "LR-9001",
+    "abnormal": true,
+    "test_group": "biochemistry",
+    "turnaround_ms": 2700000
+  }
+}

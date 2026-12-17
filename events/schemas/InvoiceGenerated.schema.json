@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/InvoiceGenerated.schema.json",
+  "title": "InvoiceGenerated data (v1)",
+  "description": "Schema for the `data` member of a InvoiceGenerated envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "invoice_id",
+    "patient_id",
+    "type",
+    "amount",
+    "currency"
+  ],
+  "properties": {
+    "invoice_id": {
+      "type": "string",
+      "pattern": "^INV-[A-Za-z0-9_-]+$",
+      "description": "Invoice id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "opd",
+        "ipd"
+      ]
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "const": "INR"
+    },
+    "admission_id": {
+      "type": "string",
+      "pattern": "^ADM-[A-Za-z0-9_-]+$",
+      "description": "Admission id for IPD"
+    },
+    "document_ref": {
+      "type": "string",
+      "description": "Blob path of the invoice document in stsmarthospmg7q"
+    }
+  }
+}

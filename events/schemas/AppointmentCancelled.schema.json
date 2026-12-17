@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/AppointmentCancelled.schema.json",
+  "title": "AppointmentCancelled data (v1)",
+  "description": "Schema for the `data` member of a AppointmentCancelled envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appointment_id",
+    "patient_id",
+    "doctor_id",
+    "slot"
+  ],
+  "properties": {
+    "appointment_id": {
+      "type": "string",
+      "pattern": "^A-[A-Za-z0-9_-]+$",
+      "description": "Appointment id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "doctor_id": {
+      "type": "string",
+      "pattern": "^D-[A-Za-z0-9_-]+$",
+      "description": "Doctor id"
+    },
+    "slot": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Released slot"
+    },
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "patient_request",
+        "doctor_unavailable",
+        "no_show",
+        "other"
+      ]
+    }
+  }
+}

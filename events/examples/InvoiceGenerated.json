@@ -1,0 +1,19 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-00000000000f",
+  "event_type": "InvoiceGenerated",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:24:22Z",
+  "producer": "billing-service",
+  "correlation_id": "c-8855",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e000f-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a9f",
+  "data": {
+    "invoice_id": "INV-8001",
+    "patient_id": "P-1004",
+    "type": "ipd",
+    "amount": 18450.0,
+    "currency": "INR",
+    "admission_id": "ADM-401",
+    "document_ref": "invoices/INV-8001.pdf"
+  }
+}

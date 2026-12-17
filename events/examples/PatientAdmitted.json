@@ -1,0 +1,17 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-00000000000d",
+  "event_type": "PatientAdmitted",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:22:22Z",
+  "producer": "bed-ward-service",
+  "correlation_id": "c-8853",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e000d-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a9d",
+  "data": {
+    "admission_id": "ADM-401",
+    "patient_id": "P-1004",
+    "bed_id": "B-GEN-12",
+    "ward": "general",
+    "admitted_at": "2026-12-15T14:00:00+05:30"
+  }
+}

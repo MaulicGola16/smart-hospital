@@ -1,0 +1,40 @@
+name: deploy
+# Build images in ACR tagged with the commit sha, deploy a new Container Apps revision per service,
+# smoke test through the gateway, roll back to the previous revision on failure.
+# Needs repository variables AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID (federated OIDC credential).
+on:
+  workflow_dispatch: {}
+  push: { branches: [main], paths: ["services/**", "agents/**", "common/**", "web-ui/**"] }
+permissions: { id-token: write, contents: read }
+env: { RG: Azure, ACR: acrsmarthospmg7q }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    strategy:
+      matrix:
+        svc: [identity, patient, doctor-staff, appointment, emr, lab, pharmacy, billing, bed-ward, notification, gateway, agents, orchestrator, web-ui]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: Build in ACR
+        run: |
+          case "${{ matrix.svc }}" in
+            agents) F=agents/Dockerfile; C=. ;; orchestrator) F=agents/orchestrator.Dockerfile; C=. ;;
+            web-ui) F=web-ui/Dockerfile; C=web-ui ;; *) F=services/$(echo ${{ matrix.svc }} | tr - _)/Dockerfile; C=. ;;
+          esac
+          az acr build -r $ACR -t ${{ matrix.svc }}:${{ github.sha }} -f $F $C
+      - name: Deploy new revision
+        run: |
+          PREV=$(az containerapp revision list -g $RG -n ${{ matrix.svc }} --query "[?properties.active].name | [0]" -o tsv)
+          echo "PREV=$PREV" >> $GITHUB_ENV
+          az containerapp update -g $RG -n ${{ matrix.svc }} --image $ACR.azurecr.io/${{ matrix.svc }}:${{ github.sha }} \
+             --set-env-vars GIT_SHA=${{ github.sha }}
+      - name: Smoke test and rollback
+        run: |
+          GW=$(az containerapp show -g $RG -n gateway --query properties.configuration.ingress.fqdn -o tsv)
+          for i in 1 2 3 4 5 6; do curl -fsS https://$GW/v1/health/all | grep -q '"DOWN"' || exit 0; sleep 10; done
+          echo "smoke test failed - rolling back to $PREV"
+          az containerapp ingress traffic set -g $RG -n ${{ matrix.svc }} --revision-weight $PREV=100 || true
+          exit 1

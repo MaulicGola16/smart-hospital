@@ -1,0 +1,19 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-000000000002",
+  "event_type": "AppointmentBooked",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:11:22Z",
+  "producer": "appointment-service",
+  "correlation_id": "c-8842",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e0002-00f067aa0ba902b7-01",
+  "patient_ref": "p_7f3a92",
+  "data": {
+    "appointment_id": "A-1021",
+    "patient_id": "P-1001",
+    "doctor_id": "D-17",
+    "department": "dermatology",
+    "slot_id": "S-55120",
+    "slot": "2026-12-18T10:30:00+05:30",
+    "channel": "agent"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/PaymentReceived.schema.json",
+  "title": "PaymentReceived data (v1)",
+  "description": "Schema for the `data` member of a PaymentReceived envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payment_id",
+    "invoice_id",
+    "amount",
+    "currency"
+  ],
+  "properties": {
+    "payment_id": {
+      "type": "string",
+      "pattern": "^PAY-[A-Za-z0-9_-]+$",
+      "description": "Payment id"
+    },
+    "invoice_id": {
+      "type": "string",
+      "pattern": "^INV-[A-Za-z0-9_-]+$",
+      "description": "Invoice id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "const": "INR"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "card_mock",
+        "upi_mock",
+        "insurance_mock"
+      ]
+    }
+  }
+}

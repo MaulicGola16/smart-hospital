@@ -1,0 +1,16 @@
+{
+  "event_id": "f3b10000-0000-0000-0000-00000000000b",
+  "event_type": "StockBelowReorderLevel",
+  "event_version": 1,
+  "occurred_at": "2026-12-17T09:20:22Z",
+  "producer": "pharmacy-service",
+  "correlation_id": "c-8851",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e000b-00f067aa0ba902b7-01",
+  "patient_ref": null,
+  "data": {
+    "drug_id": "DRG-AMOX",
+    "level": 18,
+    "reorder_level": 50,
+    "category": "antibiotic"
+  }
+}

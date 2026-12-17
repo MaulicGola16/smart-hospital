@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://citycare.example/smart-hospital/events/schemas/LabResultReady.schema.json",
+  "title": "LabResultReady data (v1)",
+  "description": "Schema for the `data` member of a LabResultReady envelope. Identifiers only: no names, contact details or clinical free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order_id",
+    "patient_id",
+    "result_ref",
+    "abnormal"
+  ],
+  "properties": {
+    "order_id": {
+      "type": "string",
+      "pattern": "^LO-[A-Za-z0-9_-]+$",
+      "description": "Lab order id"
+    },
+    "patient_id": {
+      "type": "string",
+      "pattern": "^P-[A-Za-z0-9_-]+$",
+      "description": "Patient id"
+    },
+    "result_ref": {
+      "type": "string",
+      "pattern": "^LR-[A-Za-z0-9_-]+$",
+      "description": "Result reference (values are fetched via Lab API, never carried in the event)"
+    },
+    "abnormal": {
+      "type": "boolean"
+    },
+    "test_group": {
+      "type": "string"
+    },
+    "turnaround_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
