@@ -17,7 +17,7 @@ Raw outputs are in [docs/evidence/](evidence/); screenshots in [docs/evidence/sc
 |---|---|---|---|
 | Unit | `pytest tests/unit` - guardrails, JWT, pseudonymisation, reference ranges, claim rules | **7 / 7 passed** | `evidence/unit-tests.txt` |
 | Contract | 16 event examples validated against envelope + data JSON Schemas (CI job) | pass | `.github/workflows/ci.yml`, `events/` |
-| Integration + E2E | `scripts/scenarios.py` - scenarios 1-5 through the gateway with broker, DB, agents | **29 / 29 local**; Azure 28/29 (T1 returned 2x500 under the race -> fixed in v2 by DB error mapping + larger pool; still exactly one booking) | `evidence/scenarios-azure.txt`, screenshots `s1-*`..`s5-*` |
+| Integration + E2E | `scripts/scenarios.py` - scenarios 1-5 through the gateway with broker, DB, agents | **29 / 29 local; 29 / 29 on Azure (v3)** - v1 on Azure had T1 return 2x500 under the race (still exactly one booking); fixed by DB error mapping + larger pool | `evidence/scenarios-azure.txt`, screenshots `s1-*`..`s5-*` |
 | T1 concurrency | 20 parallel bookings of one slot | **1 x 201, 19 x 409** (unique `(doctor, slot)` lock) | scenarios output, `t1-appointments-reception.png` |
 | T2 / security | patient A reads patient B -> 403; no token -> 401; forged / alg=none / expired tokens | **403 / 401; 20 of 20 forged tokens rejected (local and Azure)** | `evidence/security-forged-tokens*.txt` |
 | T3 | reminders idempotent per (event, template) unique key; redelivery does not resend | pass (unique constraint) | notification service code |
