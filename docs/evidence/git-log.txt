@@ -1,0 +1,4 @@
+f14c20a Maulic Gola 2026-12-17 15:54:35 +0530 README, per-service READMEs and OpenAPI, gateway telemetry masking
+d302010 Maulic Gola 2026-12-17 15:51:39 +0530 Container Apps deployment script
+ae0ed23 Maulic Gola 2026-12-17 15:50:19 +0530 ACA monitoring images and push script
+d6b4b18 Maulic Gola 2026-12-17 15:49:37 +0530 Smart Hospital platform: 10 services, gateway, 7 agents + orchestrator, monitoring pack, docs

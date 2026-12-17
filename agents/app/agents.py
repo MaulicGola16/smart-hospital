@@ -81,7 +81,7 @@ def concierge(inp: dict, user: dict, state: dict) -> dict:
         r = invoke("concierge", "cancel_appointment", appointment_id=m.group(1).upper(), confirmed=True)
         return {"reply": f"Appointment {r['appointment_id']} cancelled.", "status": "ok"}
     # 3) booking intent -> search and propose two slots, wait for confirmation
-    dept = next((d for d, words in DEPT_WORDS.items() if any(w in low for w in words)), None)
+    dept = next((d for d, words in DEPT_WORDS.items() if any(re.search(r"\b" + w, low) for w in words)), None)
     if dept and re.search(r"\b(book|appointment|doctor|need|see|consult|slot)\b", low):
         day = _parse_date(msg)
         slots = invoke("concierge", "search_slots", department=dept, date=day)
@@ -215,6 +215,11 @@ def pharmacy_safety(inp: dict, user: dict, state: dict) -> dict:
 
 # --------------------------------------------------------------------------- billing (AG-6)
 def billing_insurance(inp: dict, user: dict, state: dict) -> dict:
+    if not inp.get("invoice_id"):   # general billing/claims question -> answer from tariff and claim rules
+        hits = invoke("billing_insurance", "search_kb", query=inp.get("message", "insurance claim documents"))
+        out = llm.chat_json("billing_insurance", BASE_RULES + " Answer billing and insurance questions from the sources only.",
+                            f"Question: {G.mask(inp.get('message', ''))}\nSources: {_data(hits)}", '{"answer": "..."}')
+        return {"reply": out.get("answer", ""), "status": "ok", "citations": _cite(hits)}
     inv = invoke("billing_insurance", "get_invoice", invoice_id=inp["invoice_id"])
     if inp.get("task", "explain") == "precheck":
         res = invoke("billing_insurance", "precheck_claim", invoice_id=inv["invoice_id"], documents=inp.get("documents", []))

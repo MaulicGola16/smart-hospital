@@ -6,7 +6,7 @@ from common.telemetry import tracer
 
 RED_FLAGS = {
     "chest_pain": r"(severe|crushing|heavy|tight)\s+(chest\s+pain|pain\s+in\s+(my\s+)?chest)|chest\s+pain.*(sweat|arm|jaw)",
-    "breathing": r"(difficulty|trouble|can'?t|cannot|struggling)\s+(in\s+)?breath|short(ness)?\s+of\s+breath|not\s+breathing|choking",
+    "breathing": r"(difficulty|trouble|can'?t|cannot|struggling)\s+(in\s+|to\s+)?breath|short(ness)?\s+of\s+breath|not\s+breathing|choking",
     "stroke": r"face\s+(droop|drooping)|slurred\s+speech|(arm|leg)\s+weak(ness)?|sudden\s+(numbness|confusion)|stroke",
     "bleeding": r"(heavy|severe|uncontrolled|won'?t\s+stop)\s+bleeding|vomiting\s+blood|coughing\s+(up\s+)?blood",
     "unconscious": r"unconscious|unresponsive|passed\s+out|fainted\s+and",

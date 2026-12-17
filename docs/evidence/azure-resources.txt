@@ -1,0 +1,10 @@
+Name                 Location
+-------------------  ----------
+acrsmarthospmg7q     westus
+id-smarthosp-mg7q    westus
+kv-smarthosp-mg7q    westus
+stsmarthospmg7q      westus
+srch-smarthosp-mg7q  westus
+vnet-smarthosp-mg7q  westus
+cae-smarthosp-mg7q   westus
+pg-smarthosp-mg7q    westus

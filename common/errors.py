@@ -52,6 +52,20 @@ def install(app):
         fields = [".".join(str(x) for x in e.get("loc", [])) for e in exc.errors()]
         return JSONResponse(_body("VALIDATION_ERROR", f"invalid input: {', '.join(fields)}"), status_code=422)
 
+    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+    @app.exception_handler(IntegrityError)
+    async def _integrity(request: Request, exc):
+        _record("DB_CONFLICT")
+        return JSONResponse(_body("DB_CONFLICT", "conflicting concurrent change"), status_code=409)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def _db(request: Request, exc):
+        _record("DB_ERROR")
+        event("db.error", level=40, error_code="DB_ERROR", exception=type(exc).__name__,
+              operation=f"{request.method} {request.url.path}")
+        return JSONResponse(_body("DB_ERROR", "database temporarily unavailable, retry"), status_code=503)
+
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
         _record("INTERNAL_ERROR")

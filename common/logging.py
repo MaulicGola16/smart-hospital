@@ -13,7 +13,7 @@ from . import context
 from .config import SERVICE_NAME, env
 
 _FIELDS = ("event", "patient_ref", "operation", "duration_ms", "status", "error_code", "audit", "user_role",
-           "agent", "event_type", "event_id", "rule", "tool")
+           "agent", "event_type", "event_id", "rule", "tool", "exception")
 
 
 def _trace_id() -> str:

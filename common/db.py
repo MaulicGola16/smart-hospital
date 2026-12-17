@@ -71,7 +71,7 @@ _kw = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
     _kw["connect_args"] = {"check_same_thread": False}
 else:
-    _kw.update(pool_size=10, max_overflow=5, pool_timeout=10)
+    _kw.update(pool_size=10, max_overflow=20, pool_timeout=15)
 engine = create_engine(DATABASE_URL, **_kw)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
@@ -89,7 +89,7 @@ def _after(conn, cursor, statement, params, context, executemany):
     db_query.labels(**L(op=op)).observe(time.perf_counter() - conn.info.get("t0", time.perf_counter()))
     try:
         db_pool_in_use.labels(**L()).set(engine.pool.checkedout())
-        db_pool_size.labels(**L()).set(engine.pool.size() + 5)
+        db_pool_size.labels(**L()).set(engine.pool.size() + 20)
     except Exception:
         pass
 
