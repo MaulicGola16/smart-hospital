@@ -152,7 +152,7 @@ python tests/security/forged_tokens.py --count 20 # forged / alg=none / expired 
 python scripts/publish_malformed.py               # drill 5: malformed events -> DLQ (run with RABBITMQ_URL)
 locust -f tests/load/locustfile.py --host http://localhost:8080 -u 50 -r 10 -t 3m --headless
 ```
-Results: [docs/test-report.md](docs/test-report.md). Screenshot checklist (submission uses screenshots instead of a live demo): [docs/screenshots/README.md](docs/screenshots/README.md), walkthrough [docs/demo-script.md](docs/demo-script.md).
+Results: [docs/test-report.md](docs/test-report.md). Screenshot checklist (submission uses screenshots instead of a live demo): [docs/evidence/screenshots/README.md](docs/evidence/screenshots/README.md), walkthrough [docs/demo-script.md](docs/demo-script.md).
 
 ## 7. Repository layout
 ```

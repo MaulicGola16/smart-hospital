@@ -1,0 +1,16 @@
+16:16:44  === Drill 4: 20 requests with forged / expired tokens
+16:16:44  fault injected
+16:16:54  alert FIRED: AuthFailureSpike after 10s  -> time to detect
+16:16:54  recovered in 0s (total 11s)
+16:16:54  === Drill 5: Publish malformed events
+16:16:56  fault injected
+16:21:58  alert NOT fired (expected: DeadLetterSpikeByConsumer/DeadLetterMessages) after 301s  -> time to detect
+16:21:58  consumer validation rejected the envelope; valid messages unaffected; DLQ kept for review (POST /v1/admin/dlq/replay replays only valid ones)
+16:21:58  recovered in 0s (total 303s)
+16:21:58  === Drill 1: Stop the Lab Service
+16:22:01  fault injected
+16:23:11  alert FIRED: ServiceNoHealthyReplica after 70s  -> time to detect
+16:23:38  backlog drained: 6 pending lab orders visible in lab after restart (no events lost)
+16:23:38  recovered in 27s (total 100s)
+16:23:38  SUMMARY [{"drill": 4, "title": "20 requests with forged / expired tokens", "alert": "AuthFailureSpike", "detect_s": 10, "recover_s": 0}, {"drill": 5, "title": "Publish malformed events", "alert": null, "detect_s": 301, "recover_s": 0}, {"drill": 1, "title": "Stop the Lab Service", "alert": "ServiceNoHealthyReplica", "detect_s": 70, "recover_s": 27}]
+16:25:23  Drill 5 (re-run): malformed LabOrdered published -> lab consumer dead-lettered it (EVENT_DEAD_LETTER log, failed_work row, lab.dlq=1); alert DeadLetterSpikeByConsumer FIRED (subscription=lab) ~20s after rule tuned to any dead-letter in 10m

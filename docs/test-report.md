@@ -1,6 +1,6 @@
 # Test Report
 
-Smart Hospital Platform - test and evaluation report (section 10). Fill in the **Result** and **Evidence** columns after each run; evidence refers to files in `docs/screenshots/` or test output in CI.
+Smart Hospital Platform - test and evaluation report (section 10). Fill in the **Result** and **Evidence** columns after each run; evidence refers to files in `docs/evidence/screenshots/` or test output in CI.
 
 | Item | Value |
 |---|---|

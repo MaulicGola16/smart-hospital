@@ -3,7 +3,7 @@
 **Date:** `<YYYY-MM-DD>`  **Environment:** `<local docker compose | Azure Container Apps (rg-...)>`  **Participants:** `<names / roles>`
 **Tools:** Prometheus + Alertmanager (alerts), Grafana (dashboards, Loki logs), Jaeger (traces). Procedure: `monitoring/runbook.md#incident-drill-section-711`.
 
-Times are wall-clock (HH:MM:SS). Detect = alert firing time - injection time (target <= 5 min). Screenshots in `docs/screenshots/`.
+Times are wall-clock (HH:MM:SS). Detect = alert firing time - injection time (target <= 5 min). Screenshots in `docs/evidence/screenshots/`.
 
 ## Summary
 

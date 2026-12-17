@@ -149,7 +149,7 @@ groups:
 
       - alert: DeadLetterSpikeByConsumer
         expr: |
-          sum by (service, event_type) (increase(sh_events_dead_lettered_total[10m])) > 5
+          (sum by (service, event_type) (increase(sh_events_dead_lettered_total[10m])) > 0) or (sum by (subscription) (sh_servicebus_dead_letter_messages) > 0)
         for: 0m
         labels:
           severity: sev2

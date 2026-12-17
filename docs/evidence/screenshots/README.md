@@ -2,27 +2,30 @@
 
 The submission uses **screenshots instead of a live demo**. Capture each item below, save it in this folder with the exact file name, and tick the box. The demo walk-through in [../demo-script.md](../demo-script.md) refers to these names.
 
+Azure URLs: web UI https://web-ui.calmcliff-91adc636.westus.azurecontainerapps.io | gateway https://gateway.calmcliff-91adc636.westus.azurecontainerapps.io | Grafana https://grafana.calmcliff-91adc636.westus.azurecontainerapps.io
+Local URLs: UI http://localhost:8081 | Grafana http://localhost:3300 | Prometheus http://localhost:9091 | Alertmanager http://localhost:9094 | Jaeger http://localhost:16686 | RabbitMQ http://localhost:15672
+
 Conventions:
 
-- `<rg>` = the project resource group; `<gw>`, `<ui>`, `<grafana>` = FQDNs of the external container apps (`az containerapp show -g <rg> -n gateway --query properties.configuration.ingress.fqdn -o tsv`).
-- Prometheus, Alertmanager, Jaeger and Loki have internal ingress on Azure. Open them through Grafana (Explore / data sources) or, for the native UIs, from the local docker compose run (`http://localhost:9090`, `:9093`, `:16686`) during the same scenario runs.
+- `Azure` = the project resource group; `<gw>`, `web-ui.calmcliff-91adc636.westus.azurecontainerapps.io`, `<grafana>` = FQDNs of the external container apps (`az containerapp show -g Azure -n gateway --query properties.configuration.ingress.fqdn -o tsv`).
+- Prometheus, Alertmanager, Jaeger and Loki have internal ingress on Azure. Open them through Grafana (Explore / data sources) or, for the native UIs, from the local docker compose run (`http://localhost:9091`, `:9094`, `:16686`) during the same scenario runs.
 - Show the time range and, where possible, a `correlation_id` in the shot. Never show real personal data (all data is synthetic).
 
 ## A. Azure platform
 
 | # | File | What to show | Where |
 |---|---|---|---|
-| [ ] 1 | `01-azure-resource-group.png` | All resources in the resource group | Portal > Resource groups > `<rg>` > Overview |
+| [ ] 1 | `01-azure-resource-group.png` | All resources in the resource group | Portal > Resource groups > `Azure` > Overview |
 | [ ] 2 | `02-acr-repositories.png` | Repositories with git-sha tags | Portal > `acrsmarthospmg7q` > Services > Repositories |
-| [ ] 3 | `03-container-apps-list.png` | All container apps Running, with ingress type | Portal > `cae-smarthosp-mg7q` > Apps (or `az containerapp list -g <rg> -o table`) |
-| [ ] 4 | `04-service-bus-topic-subscriptions.png` | Topic `hospital-events` with 7 subscriptions and message counts | Portal > `sb-smarthosp-mg7q` > Topics > hospital-events > Subscriptions |
+| [ ] 3 | `03-container-apps-list.png` | All container apps Running, with ingress type | Portal > `cae-smarthosp-mg7q` > Apps (or `az containerapp list -g Azure -o table`) |
+| [ ] 4 | `04-broker-queues.png` | RabbitMQ exchange `hospital-events`, 7 consumer queues + `.dlq` queues with counts | http://localhost:15672 > Queues and Streams (guest/guest) |
 | [ ] 5 | `05-postgres-databases.png` | One database per service | Portal > `pg-smarthosp-mg7q` > Settings > Databases |
 | [ ] 6 | `06-keyvault-secrets.png` | Secret names only (no values) | Portal > `kv-smarthosp-mg7q` > Objects > Secrets |
 | [ ] 7 | `07-ai-search-index.png` | Index `hospital-kb` with document count | Portal > `srch-smarthosp-mg7q` > Search management > Indexes |
 | [ ] 8 | `08-github-actions-run.png` | Green ci.yml and deploy.yml runs (build, scan, deploy, smoke test) | GitHub > repo > Actions |
 | [ ] 9 | `09-web-ui-overview-health.png` | Web UI overview page with all services healthy | `https://<ui>/` |
-| [ ] 10 | `10-managed-identity-roles.png` | `id-smarthosp-mg7q` role assignments (AcrPull, Key Vault Secrets User, Service Bus Data Owner) | Portal > Managed identities > `id-smarthosp-mg7q` > Azure role assignments |
-| [ ] 11 | `11-azure-openai-deployments.png` | `gpt-4.1-mini` and `text-embedding-3-small` deployments | Azure AI Foundry portal > Deployments |
+| [ ] 10 | `10-managed-identity-roles.png` | `id-smarthosp-mg7q` role assignments (AcrPull, Key Vault Secrets User) | Portal > Managed identities > `id-smarthosp-mg7q` > Azure role assignments |
+| [ ] 11 | `11-azure-openai-deployments.png` | `gpt-4.1-mini` and `text-embedding-3-large` deployments on `Foundry-M` | Azure AI Foundry portal > Deployments |
 | [ ] 12 | `12-container-app-revisions.png` | Gateway revisions (new revision per deploy, rollback target) | Portal > container app `gateway` > Revisions and replicas |
 
 ## B. End-to-end scenarios
@@ -40,7 +43,7 @@ Conventions:
 | [ ] 21 | `s2-05-invoice.png` | Itemised OPD invoice | Web UI as `billing1` |
 | [ ] 22 | `s3-01-critical-value-alert.png` | Critical potassium entered; doctor alert received within 1 minute | Web UI as `labtech1` then `doctor1` |
 | [ ] 23 | `s3-02-explanation-approval.png` | Patient explanation in approval queue, approved by doctor | Web UI > Approvals as `doctor1` |
-| [ ] 24 | `s3-03-critical-trace.png` | Trace from lab result through Service Bus to notification and lab_results agent | Jaeger |
+| [ ] 24 | `s3-03-critical-trace.png` | Trace from lab result through RabbitMQ to notification and lab_results agent | Jaeger |
 | [ ] 25 | `s4-01-admission-bed.png` | Admission with bed assigned; occupancy updated | Web UI as `nurse1` |
 | [ ] 26 | `s4-02-discharge-summary-approval.png` | Discharge summary draft with source references, approved | Web UI > Approvals as `doctor1` |
 | [ ] 27 | `s4-03-invoice-claim-precheck.png` | IPD invoice and claim pre-check listing missing items | Web UI as `billing1` |
@@ -64,7 +67,7 @@ Conventions:
 | [ ] 40 | `30-notification-webhook-received.png` | Notification service received the Alertmanager webhook ("action group") | Notification logs in Loki, or `GET /v1/notifications?channel=oncall` |
 | [ ] 41 | `31-loki-logs-correlation-id.png` | JSON logs from several services filtered by one `correlation_id` | Grafana > Explore > Loki `{app=~".+"} \|= "c-..."` |
 | [ ] 42 | `32-jaeger-service-graph.png` | Service dependency graph (application map equivalent) | Jaeger > System Architecture |
-| [ ] 43 | `41-dlq-message.png` | Dead-lettered malformed message with reason | Portal > Service Bus > subscription > Service Bus Explorer > Dead-letter |
+| [ ] 43 | `41-dlq-message.png` | Dead-lettered malformed message in `lab.dlq` | RabbitMQ console > Queues > lab.dlq > Get messages |
 | [ ] 44 | `42-telemetry-privacy-search.png` | Loki search for a synthetic patient name returns 0 lines | Grafana > Explore > Loki |
 
 ## D. Agents and safety

@@ -224,7 +224,7 @@ General triage: **metrics show something is wrong (Grafana) -> traces show where
 
 # Incident drill (section 7.11)
 
-Five fault-injection scenarios. For each: note the time of injection (T0), when the alert fired (detect), when the cause was identified (diagnose), when service recovered (recover). Take screenshots of the **alert** (Prometheus /alerts or Alertmanager), the **dashboard**, the **trace** (Jaeger) and the **logs** (Grafana Explore -> Loki). Save under `docs/screenshots/` using the names in `incident-drill-report.md`.
+Five fault-injection scenarios. For each: note the time of injection (T0), when the alert fired (detect), when the cause was identified (diagnose), when service recovered (recover). Take screenshots of the **alert** (Prometheus /alerts or Alertmanager), the **dashboard**, the **trace** (Jaeger) and the **logs** (Grafana Explore -> Loki). Save under `docs/evidence/screenshots/` using the names in `incident-drill-report.md`.
 
 **Preparation.**
 1. Generate background traffic: `python scripts/load_traffic.py` (or repeated `curl` booking calls) so that rates and latencies are non-zero.
